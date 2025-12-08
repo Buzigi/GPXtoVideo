@@ -1,6 +1,7 @@
 import { GPXParser } from '../gpxParser.js';
 import { AnalyticsTracker } from '../utils/analytics.js';
 import { FeedbackSolicitation } from '../ui/feedbackSolicitation.js';
+import heic2any from 'heic2any';
 
 export class FileController {
     constructor(app) {
@@ -16,8 +17,10 @@ export class FileController {
             file.name.toLowerCase().endsWith('.gpx')
         );
         
-        const imageFiles = Array.from(files).filter(file => 
-            file.type.startsWith('image/')
+        const imageFiles = Array.from(files).filter(file =>
+            file.type.startsWith('image/') ||
+            file.name.toLowerCase().endsWith('.heic') ||
+            file.name.toLowerCase().endsWith('.heif')
         );
         
         // Handle GPX files first
@@ -181,37 +184,87 @@ export class FileController {
 
         try {
             console.log(`Processing ${imageFiles.length} image files for annotations...`);
-            
+
             // Store images for later use in annotations
             if (!this.app.uploadedImages) {
                 this.app.uploadedImages = [];
             }
-            
+
+            let processedCount = 0;
+
             for (const file of imageFiles) {
-                // Create object URL for the image
-                const imageUrl = URL.createObjectURL(file);
-                const imageData = {
-                    id: Date.now() + Math.random(),
-                    file: file,
-                    url: imageUrl,
-                    name: file.name,
-                    type: file.type,
-                    size: file.size,
-                    uploaded: new Date()
-                };
-                
-                this.app.uploadedImages.push(imageData);
-                console.log('Image processed:', imageData.name);
+                try {
+                    let imageFile = file;
+                    let imageUrl = URL.createObjectURL(file);
+                    let imageType = file.type;
+
+                    // Check if the file is a HEIC image
+                    if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
+                        console.log('Converting HEIC file:', file.name);
+                        this.app.showMessage?.(`Converting HEIC file: ${file.name}...`, 'info');
+
+                        try {
+                            // Convert HEIC to JPEG
+                            const convertedBlob = await heic2any({
+                                blob: file,
+                                toType: 'image/jpeg',
+                                quality: 0.92
+                            });
+
+                            // Create a new File object from the converted blob
+                            const jpegFileName = file.name.replace(/\.[^/.]+$/, '.jpg');
+                            imageFile = new File([convertedBlob], jpegFileName, { type: 'image/jpeg' });
+
+                            // Revoke the old object URL
+                            URL.revokeObjectURL(imageUrl);
+
+                            // Create new object URL for converted image
+                            imageUrl = URL.createObjectURL(imageFile);
+                            imageType = 'image/jpeg';
+
+                            console.log('HEIC conversion successful:', jpegFileName);
+                            processedCount++;
+
+                        } catch (conversionError) {
+                            console.error('Error converting HEIC file:', conversionError);
+                            this.app.showMessage?.(`Failed to convert ${file.name}: ${conversionError.message}`, 'error');
+                            // Skip this file if conversion fails
+                            URL.revokeObjectURL(imageUrl);
+                            continue;
+                        }
+                    } else {
+                        processedCount++;
+                    }
+
+                    const imageData = {
+                        id: Date.now() + Math.random(),
+                        file: imageFile,
+                        url: imageUrl,
+                        name: imageFile.name,
+                        type: imageType,
+                        size: imageFile.size,
+                        uploaded: new Date()
+                    };
+
+                    this.app.uploadedImages.push(imageData);
+                    console.log('Image processed:', imageData.name);
+
+                } catch (error) {
+                    console.error('Error processing image file:', file.name, error);
+                    this.app.showMessage?.(`Error processing ${file.name}: ${error.message}`, 'error');
+                }
             }
-            
-            // Show message about images being ready for annotations
-            this.app.showMessage?.(`${imageFiles.length} images ready for annotation. Click "Add Annotation" to place them on your route.`, 'success');
-            
-            // Update the annotation modal to show available images
-            if (this.app.notes && this.app.notes.updateImageLibrary) {
-                this.app.notes.updateImageLibrary(this.app.uploadedImages);
+
+            if (processedCount > 0) {
+                // Show message about images being ready for annotations
+                this.app.showMessage?.(`${processedCount} images ready for annotation. Click "Add Annotation" to place them on your route.`, 'success');
+
+                // Update the annotation modal to show available images
+                if (this.app.notes && this.app.notes.updateImageLibrary) {
+                    this.app.notes.updateImageLibrary(this.app.uploadedImages);
+                }
             }
-            
+
         } catch (error) {
             console.error('Error processing image files:', error);
             this.app.showMessage?.('Error processing image files: ' + error.message, 'error');
