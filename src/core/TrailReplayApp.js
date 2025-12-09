@@ -23,9 +23,7 @@ export class TrailReplayApp {
         this.state = {
             isPlaying: false,
             gpxOnlyStats: DEFAULT_SETTINGS.GPX_ONLY_STATS,
-            showSegmentSpeeds: DEFAULT_SETTINGS.SHOW_SEGMENT_SPEEDS,
             showLiveElevationLabel: DEFAULT_SETTINGS.SHOW_LIVE_ELEVATION_LABEL,
-            speedDisplayMode: DEFAULT_SETTINGS.SPEED_DISPLAY_MODE,
             totalAnimationTime: DEFAULT_SETTINGS.TOTAL_ANIMATION_TIME,
             currentIcon: DEFAULT_SETTINGS.DEFAULT_ICON,
             currentAnnotation: { icon: DEFAULT_SETTINGS.DEFAULT_ANNOTATION_ICON },
@@ -48,7 +46,7 @@ export class TrailReplayApp {
         this.timeOverlap = null;
 
         // Stats selection properties
-        this.selectedEndStats = ['distance', 'elevation', 'duration', 'speed', 'pace', 'maxelevation', 'minelevation'];
+        this.selectedEndStats = ['distance', 'elevation', 'duration', 'maxelevation', 'minelevation'];
 
         // Bind methods
         this.getSelectedEndStats = this.getSelectedEndStats.bind(this);
@@ -804,11 +802,13 @@ export class TrailReplayApp {
     // Update elevation labels with start and peak elevation values
     updateElevationLabels() {
         if (!this.elevationProfile || !this.currentTrackData) {
-            // Hide labels if no elevation data
-            const minLabel = document.getElementById('minElevationLabel');
-            const maxLabel = document.getElementById('maxElevationLabel');
-            if (minLabel) minLabel.style.display = 'none';
-            if (maxLabel) maxLabel.style.display = 'none';
+            // Hide values if no elevation data
+            const minValue = document.getElementById('minElevationValue');
+            const maxValue = document.getElementById('maxElevationValue');
+            const valuesContainer = document.querySelector('.elevation-values-container');
+            if (minValue) minValue.textContent = '0 m';
+            if (maxValue) maxValue.textContent = '0 m';
+            if (valuesContainer) valuesContainer.style.display = 'none';
             return;
         }
 
@@ -829,26 +829,22 @@ export class TrailReplayApp {
             }
         });
         
-        // Update min elevation label (bottom of profile)
-        const minLabel = document.getElementById('minElevationLabel');
-        if (minLabel) {
-            minLabel.style.display = 'flex';
-            minLabel.style.visibility = 'visible';
-            const valueSpan = minLabel.querySelector('.elevation-value');
-            if (valueSpan) {
-                valueSpan.textContent = `${Math.round(minElevation)} m`;
-            }
+        // Ensure the values container is visible
+        const valuesContainer = document.querySelector('.elevation-values-container');
+        if (valuesContainer) {
+            valuesContainer.style.display = 'flex';
         }
-        
-        // Update peak elevation label  
-        const maxLabel = document.getElementById('maxElevationLabel');
-        if (maxLabel) {
-            maxLabel.style.display = 'flex';
-            maxLabel.style.visibility = 'visible';
-            const valueSpan = maxLabel.querySelector('.elevation-value');
-            if (valueSpan) {
-                valueSpan.textContent = `${Math.round(maxElevation)} m`;
-            }
+
+        // Update min elevation value
+        const minValue = document.getElementById('minElevationValue');
+        if (minValue) {
+            minValue.textContent = `${Math.round(minElevation)} m`;
+        }
+
+        // Update max elevation value
+        const maxValue = document.getElementById('maxElevationValue');
+        if (maxValue) {
+            maxValue.textContent = `${Math.round(maxElevation)} m`;
         }
         
 
@@ -2167,18 +2163,6 @@ export class TrailReplayApp {
         this.updateSelectedStats();
     }
 
-    setShowSegmentSpeeds(enabled) {
-        this.state.showSegmentSpeeds = enabled;
-
-        if (this.stats) {
-            this.stats.updateSegmentSpeedVisibility?.(enabled);
-            if (enabled) {
-                this.stats.refreshSegmentSpeedStats?.();
-                this.stats.updateSpeedDisplayMode?.();
-            }
-        }
-    }
-
     setShowLiveElevationLabel(enabled) {
         const normalized = Boolean(enabled);
         this.state.showLiveElevationLabel = normalized;
@@ -2196,16 +2180,7 @@ export class TrailReplayApp {
         this.updateElevationProgress(currentProgress, { force: true });
     }
 
-    setSpeedDisplayMode(mode) {
-        const normalized = mode === 'pace' ? 'pace' : 'speed';
-        if (this.state.speedDisplayMode === normalized) return;
-        this.state.speedDisplayMode = normalized;
-
-        if (this.stats) {
-            this.stats.updateSpeedDisplayMode?.();
-        }
-    }
-
+    
     disableComparisonMode() {
         console.log('🔄 Disabling comparison mode...');
         this.comparisonMode = false;

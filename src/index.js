@@ -4,6 +4,7 @@ import { GA4_MEASUREMENT_ID, shouldEnableAnalytics, ANALYTICS_CONFIG } from './c
 import { CookieConsentManager } from './ui/cookieConsent.js';
 import { setupFeedbackForm } from './ui/feedback.js';
 import { initializeTranslations, setLanguage } from './translations.js';
+import './inject-styles.js';
 
 // Global language initialization function
 function initializeLanguageSwitcher() {

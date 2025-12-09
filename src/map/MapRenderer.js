@@ -11,7 +11,7 @@ import { GPXParser } from '../gpxParser.js';
 import { MapUtils } from './MapUtils.js';
 import { MapAnnotations } from './MapAnnotations.js';
 import { MapIconChanges } from './MapIconChanges.js';
-import { MapPictureAnnotations } from './MapPictureAnnotations.js';
+import { MapPictureAnnotations } from './MapPictureAnnotationsNew.js';
 import { CameraController } from './CameraController.js';
 import { DEFAULT_SETTINGS } from '../utils/constants.js';
 import { heartRateColorMapper } from '../utils/heartRateColors.js';
@@ -1816,6 +1816,24 @@ export class MapRenderer {
         }
         
         console.log('🎬 Camera position initialized for camera mode:', this.cameraMode);
+
+        // Ensure the current position is centered from the start
+        setTimeout(() => {
+            if (this.autoZoom && this.cameraMode !== 'followBehind') {
+                const currentPoint = this.gpxParser.getInterpolatedPoint(0);
+                if (currentPoint) {
+                    let centerPoint = currentPoint;
+                    if (this.comparisonMode) {
+                        centerPoint = this.calculateDualMarkerCenter(currentPoint);
+                    }
+                    // Center the map on the starting position
+                    this.map.easeTo({
+                        center: [centerPoint.lon, centerPoint.lat],
+                        duration: 0
+                    });
+                }
+            }
+        }, 100); // Small delay to ensure map is ready
     }
 
     initializeCameraMode() {

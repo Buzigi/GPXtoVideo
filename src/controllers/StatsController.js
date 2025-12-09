@@ -7,14 +7,6 @@ export class StatsController {
         this.lastStatsUpdate = 0;
 
         this._elevationDataChecked = false;
-        this.segmentSpeedElements = null;
-        this.liveSpeedElement = null;
-        this.liveSpeedItem = null;
-        this.speedOverlayElements = null;
-        this.kilometerSegments = [];
-        this.lastOverlayDistance = 0;
-        this.lastLiveSpeedValue = 0;
-        this.liveSpeedLabel = null;
         this.lastActiveSegmentIndex = null;
         this.mapLayoutUpdateScheduled = false;
     }
@@ -23,15 +15,11 @@ export class StatsController {
         // Initialize stats display
         this.resetLiveStats();
         this.resetStats();
-
-        this.updateSegmentSpeedVisibility(this.app.state.showSegmentSpeeds);
     }
 
     // Update the static stats section when a track is loaded
     updateStats(stats) {
         if (!stats) return;
-
-        this.kilometerSegments = [];
 
         // For journeys, use the aggregated stats directly (they've already been calculated)
         // For single tracks, recalculate from trackPoints if available
@@ -42,14 +30,10 @@ export class StatsController {
         // Ensure we have valid stats for all fields
         this.ensureCompleteStats(stats);
 
-
-
         // Format and update the display values
         const distanceText = this.app.gpxParser.formatDistance(stats.totalDistance);
         const elevationText = this.app.gpxParser.formatElevation(stats.elevationGain);
         const durationText = this.formatDurationMinutes(stats.totalDuration);
-        const speedText = this.formatSpeed(stats.avgSpeed);
-        const paceText = this.formatPaceValue(stats.avgPace); // Use avgPace directly (already in min/km)
         const maxElevationText = this.app.gpxParser.formatElevation(stats.maxElevation);
         const minElevationText = this.app.gpxParser.formatElevation(stats.minElevation);
 
@@ -59,20 +43,14 @@ export class StatsController {
         const totalDistanceEl = document.getElementById('totalDistance');
         const elevationGainEl = document.getElementById('elevationGain');
         const durationEl = document.getElementById('duration');
-        const averageSpeedEl = document.getElementById('averageSpeed');
-        const averagePaceEl = document.getElementById('averagePace');
         const maxElevationEl = document.getElementById('maxElevation');
         const minElevationEl = document.getElementById('minElevation');
 
         if (totalDistanceEl) totalDistanceEl.textContent = distanceText;
         if (elevationGainEl) elevationGainEl.textContent = elevationText;
         if (durationEl) durationEl.textContent = durationText;
-        if (averageSpeedEl) averageSpeedEl.textContent = speedText;
-        if (averagePaceEl) averagePaceEl.textContent = paceText;
         if (maxElevationEl) maxElevationEl.textContent = maxElevationText;
         if (minElevationEl) minElevationEl.textContent = minElevationText;
-
-        this.updateSegmentSpeedStats();
     }
 
     ensureSegmentSpeedElements() {
