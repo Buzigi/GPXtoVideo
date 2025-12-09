@@ -72,23 +72,73 @@ export class MapPictureAnnotations {
         console.log('Showing picture annotation:', annotation);
         this.activePictureAnnotation = annotation;
 
-        // Never pause animation - let it continue smoothly during picture annotations
-        // This creates consistent behavior between preview and export modes
-        console.log('📸 Showing picture annotation - animation continues running');
+        // Pause the animation when showing a photo
+        console.log('Before pause - isAnimating:', this.mapRenderer.isAnimating);
+
+        if (this.mapRenderer.isAnimating) {
+            console.log('📸 Pausing animation for photo display');
+            this.wasAnimating = true;
+            // Set isAnimating to false - this is what the animation loop checks
+            this.mapRenderer.isAnimating = false;
+            console.log('Animation paused, isAnimating =', this.mapRenderer.isAnimating);
+        } else {
+            this.wasAnimating = false;
+            console.log('Animation was not playing when photo triggered');
+        }
 
         // Create and show picture overlay
         this.createPictureOverlay(annotation);
 
-        // Resume animation before image disappears for smooth transition
-        if (this.pauseTimeout) {
-            clearTimeout(this.pauseTimeout);
-        }
-
-        // Animation continues running - no need to resume since we never pause
-
-        // Auto-hide after specified duration
+        // Auto-hide after specified duration and resume animation if it was running
         this.pauseTimeout = setTimeout(() => {
             this.hidePictureAnnotation();
+            // Resume animation if it was playing before
+            console.log('About to resume - wasAnimating:', this.wasAnimating);
+
+            if (this.wasAnimating) {
+                console.log('▶️ Resuming animation after photo display');
+                // Use the playback controller to properly resume animation
+                this.mapRenderer.app.state.isPlaying = true;
+                this.mapRenderer.app.isPlaying = true; // Legacy compatibility
+
+                // Update play button UI
+                const playBtn = document.getElementById('playBtn');
+                if (playBtn) {
+                    playBtn.innerHTML = '<i class="fa fa-pause"></i> Pause';
+                }
+
+                // Center the map first before resuming animation
+                const currentPoint = this.mapRenderer.gpxParser.getInterpolatedPoint(this.mapRenderer.animationProgress);
+                if (currentPoint && this.mapRenderer.map) {
+                    console.log('Centering map on current position:', currentPoint.lat, currentPoint.lon);
+
+                    // Stop any ongoing camera movement
+                    this.mapRenderer.map.stop();
+
+                    // Force centering with immediate jump
+                    this.mapRenderer.map.jumpTo({
+                        center: [currentPoint.lon, currentPoint.lat],
+                        zoom: this.mapRenderer.map.getZoom(),
+                        bearing: 0, // Reset bearing to north
+                        pitch: 0,   // Reset pitch for top-down view
+                    });
+                }
+
+                // Wait a moment before resuming animation to ensure centering is complete
+                setTimeout(() => {
+                    // Resume animation - set isAnimating to true and restart the loop
+                    this.mapRenderer.isAnimating = true;
+                    this.mapRenderer.lastAnimationTime = performance.now();
+
+                    // Call the animation controller's animate method to restart the loop
+                    if (this.mapRenderer.animationController) {
+                        console.log('Calling animationController.animate() to resume');
+                        this.mapRenderer.animationController.animate();
+                    }
+                }, 100);
+            } else {
+                console.log('Not resuming - animation was not playing before photo');
+            }
         }, annotation.displayDuration);
     }
 

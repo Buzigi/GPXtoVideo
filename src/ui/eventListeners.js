@@ -176,6 +176,11 @@ export function setupEventListeners(app) {
         addAnnotationBtn.addEventListener('click', () => app.notes.toggleAnnotationMode());
     }
 
+    const autoPlacePhotosBtn = byId('autoPlacePhotosBtn');
+    if (autoPlacePhotosBtn) {
+        autoPlacePhotosBtn.addEventListener('click', () => app.file.autoPlacePhotos());
+    }
+
     // Map controls
     const terrainStyleSelect = byId('terrainStyle');
     if (terrainStyleSelect) {

@@ -288,7 +288,17 @@ export class AnimationController {
                 if (this.renderer.comparisonMode) {
                     centerPoint = this.renderer.calculateDualMarkerCenter(currentPoint);
                 }
-                this.renderer.map.panTo([centerPoint.lon, centerPoint.lat]);
+                // Always keep the current position centered on screen
+                const currentZoom = this.renderer.map.getZoom();
+                const currentPitch = this.renderer.map.getPitch();
+
+                this.renderer.map.easeTo({
+                    center: [centerPoint.lon, centerPoint.lat],
+                    zoom: currentZoom, // Preserve current zoom level
+                    pitch: currentPitch > 30 ? 0 : currentPitch, // Only reduce pitch if it's very high
+                    bearing: this.renderer.map.getBearing(), // Preserve bearing
+                    duration: 0 // Instant update for smooth animation
+                });
             }
         }
 

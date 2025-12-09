@@ -2,6 +2,8 @@ import { GPXParser } from '../gpxParser.js';
 import { AnalyticsTracker } from '../utils/analytics.js';
 import { FeedbackSolicitation } from '../ui/feedbackSolicitation.js';
 import heic2any from 'heic2any';
+import exifr from 'exifr';
+import * as turf from '@turf/turf';
 
 export class FileController {
     constructor(app) {
@@ -197,6 +199,15 @@ export class FileController {
                     let imageFile = file;
                     let imageUrl = URL.createObjectURL(file);
                     let imageType = file.type;
+                    let gpsData = null;
+
+                    // Extract GPS data BEFORE any conversion (especially for HEIC files)
+                    gpsData = await this.extractGPSFromPhoto(file);
+                    if (gpsData) {
+                        console.log(`GPS data extracted from ${file.name}:`, gpsData);
+                    } else {
+                        console.log(`No GPS data found in ${file.name}`);
+                    }
 
                     // Check if the file is a HEIC image
                     if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
@@ -243,11 +254,12 @@ export class FileController {
                         name: imageFile.name,
                         type: imageType,
                         size: imageFile.size,
-                        uploaded: new Date()
+                        uploaded: new Date(),
+                        gpsData: gpsData // Store GPS data with the image
                     };
 
                     this.app.uploadedImages.push(imageData);
-                    console.log('Image processed:', imageData.name);
+                    console.log('Image processed:', imageData.name, gpsData ? '(with GPS)' : '(no GPS)');
 
                 } catch (error) {
                     console.error('Error processing image file:', file.name, error);
@@ -256,8 +268,15 @@ export class FileController {
             }
 
             if (processedCount > 0) {
+                // Count images with GPS data
+                const imagesWithGPS = this.app.uploadedImages.filter(img => img.gpsData).length;
+
                 // Show message about images being ready for annotations
-                this.app.showMessage?.(`${processedCount} images ready for annotation. Click "Add Annotation" to place them on your route.`, 'success');
+                const message = imagesWithGPS > 0
+                    ? `${processedCount} images ready (${imagesWithGPS} with GPS data). Click "📸 Auto Place Photos" for automatic placement.`
+                    : `${processedCount} images ready for annotation. No GPS data found in images.`;
+
+                this.app.showMessage?.(message, imagesWithGPS > 0 ? 'success' : 'info');
 
                 // Update the annotation modal to show available images
                 if (this.app.notes && this.app.notes.updateImageLibrary) {
@@ -270,7 +289,195 @@ export class FileController {
             this.app.showMessage?.('Error processing image files: ' + error.message, 'error');
         }
     }
-    
+
+    // Extract GPS data from photo EXIF metadata
+    async extractGPSFromPhoto(file) {
+        try {
+            console.log(`Attempting to extract GPS from ${file.name}, type: ${file.type}`);
+
+            // Parse EXIF with more options for better HEIC support
+            const exif = await exifr.parse(file, {
+                // Enable all tags for comprehensive extraction
+                all: true,
+                // Specifically request GPS tags
+                gpsTags: true,
+                // For HEIC files, try different parsing strategies
+                chunked: true,
+                mergeOutput: true
+            });
+
+            console.log(`EXIF data for ${file.name}:`, exif);
+
+            // Check for GPS coordinates in various possible fields
+            let lat = exif.latitude;
+            let lon = exif.longitude;
+
+            // Some HEIC files might store GPS differently
+            if (!lat || !lon) {
+                lat = exif.GPSLatitude;
+                lon = exif.GPSLongitude;
+            }
+
+            if (lat !== undefined && lon !== undefined && lat !== null && lon !== null) {
+                const gpsData = {
+                    latitude: lat,
+                    longitude: lon,
+                    altitude: exif.GPSAltitude || exif.altitude,
+                    timestamp: exif.DateTimeOriginal ? exif.DateTimeOriginal.getTime() :
+                              exif.DateTime ? exif.DateTime.getTime() :
+                              exif.CreateDate ? exif.CreateDate.getTime() :
+                              Date.now(),
+                    accuracy: exif.GPSDOP || null
+                };
+
+                console.log(`GPS extracted from ${file.name}:`, gpsData);
+                return gpsData;
+            } else {
+                console.log(`No GPS data found in ${file.name}. EXIF keys found:`, Object.keys(exif || {}));
+
+                // Try to see what EXIF data is available
+                if (exif) {
+                    console.log(`Available EXIF data for ${file.name}:`, {
+                        hasLatitude: exif.latitude !== undefined,
+                        hasLongitude: exif.longitude !== undefined,
+                        hasGPSLat: exif.GPSLatitude !== undefined,
+                        hasGPSLon: exif.GPSLongitude !== undefined,
+                        hasDateTime: !!exif.DateTimeOriginal,
+                        allKeys: Object.keys(exif)
+                    });
+                }
+            }
+
+            return null;
+        } catch (error) {
+            console.error(`Error extracting GPS from ${file.name}:`, error);
+            return null;
+        }
+    }
+
+    // Find the closest track point to a GPS coordinate
+    findClosestTrackPoint(gpsData, trackPoints) {
+        if (!trackPoints || trackPoints.length === 0) {
+            return null;
+        }
+
+        const photoPoint = turf.point([gpsData.longitude, gpsData.latitude]);
+        let closestPoint = null;
+        let minDistance = Infinity;
+        let closestIndex = -1;
+
+        trackPoints.forEach((point, index) => {
+            const trackPoint = turf.point([point.lon, point.lat]);
+            const distance = turf.distance(photoPoint, trackPoint, { units: 'meters' });
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestPoint = point;
+                closestIndex = index;
+            }
+        });
+
+        // Only return the point if it's within a reasonable distance (e.g., 2000 meters or 2km)
+        if (minDistance <= 2000) {
+            return {
+                point: closestPoint,
+                index: closestIndex,
+                distance: minDistance
+            };
+        }
+
+        return null;
+    }
+
+    // Auto-place photos based on GPS location
+    async autoPlacePhotos() {
+        if (!this.app.uploadedImages || this.app.uploadedImages.length === 0) {
+            this.app.showMessage?.('No images to place', 'warning');
+            return;
+        }
+
+        if (!this.app.currentTrackData || !this.app.currentTrackData.trackPoints) {
+            this.app.showMessage?.('Please load a GPX track first', 'warning');
+            return;
+        }
+
+        const trackPoints = this.app.currentTrackData.trackPoints;
+        let placedCount = 0;
+        let skippedCount = 0;
+
+        this.app.showMessage?.('Placing photos based on GPS location...', 'info');
+
+        for (const imageData of this.app.uploadedImages) {
+            try {
+                // Use stored GPS data (extracted during upload)
+                const gpsData = imageData.gpsData;
+
+                if (!gpsData) {
+                    console.log(`No GPS data found in ${imageData.name}`);
+                    skippedCount++;
+                    continue;
+                }
+
+                // Find the closest track point
+                const closest = this.findClosestTrackPoint(gpsData, trackPoints);
+
+                if (!closest) {
+                    console.log(`No track point within 2km of ${imageData.name}`);
+                    skippedCount++;
+                    continue;
+                }
+
+                // Calculate progress (0 to 1) based on the track point position
+                const progress = closest.index / (trackPoints.length - 1);
+
+                // Auto-create a picture annotation
+                const title = imageData.name.replace(/\.[^/.]+$/, ''); // Remove file extension
+                const pictureAnnotation = this.app.mapRenderer.addPictureAnnotation(
+                    progress,
+                    title,
+                    `Photo taken at GPS location (${gpsData.latitude.toFixed(6)}, ${gpsData.longitude.toFixed(6)})`,
+                    imageData,
+                    2000 // 2 seconds default duration
+                );
+
+                // Add to timeline
+                this.app.timeline.addTimelineEvent({
+                    id: pictureAnnotation.id,
+                    type: 'pictureAnnotation',
+                    progress: pictureAnnotation.progress,
+                    timestamp: pictureAnnotation.timestamp,
+                    icon: '📸',
+                    title: pictureAnnotation.title,
+                    description: pictureAnnotation.description
+                });
+
+                console.log(`✅ Auto-placed ${imageData.name} at ${progress.toFixed(2)} progress (${closest.distance.toFixed(0)}m from track)`);
+                placedCount++;
+
+            } catch (error) {
+                console.error(`Error auto-placing ${imageData.name}:`, error);
+                skippedCount++;
+            }
+        }
+
+        // Update progress bar markers
+        this.app.updateProgressBarMarkers();
+
+        // Show summary
+        if (placedCount > 0) {
+            this.app.showMessage?.(`Successfully placed ${placedCount} photo(s) on the trail. ${skippedCount > 0 ? `${skippedCount} skipped (no GPS or too far from track).` : ''}`, 'success');
+        } else {
+            // Check if any images have GPS data at all
+            const imagesWithGPS = this.app.uploadedImages.filter(img => img.gpsData).length;
+            if (imagesWithGPS === 0) {
+                this.app.showMessage?.(`No photos could be placed. None of the uploaded images contain GPS data. Make sure location services were enabled when taking the photos.`, 'warning');
+            } else {
+                // Photos have GPS but are too far from track
+                this.app.showMessage?.(`No photos could be placed. Photos have GPS data but were taken too far from the GPX trail (more than 500m). Try uploading a GPX track closer to where the photos were taken.`, 'warning');
+            }
+        }
+    }
+
     // Show guidance for journey planning
     showJourneyPlanningGuidance() {
         // Multiple files - guide user to journey builder

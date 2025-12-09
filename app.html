@@ -630,14 +630,7 @@
                                 </div>
                             </div>
 
-                            <div id="speedUnitToggleGroup" class="control-group" style="display: block;">
-                                <label data-i18n="controls.speedAsPace">Show pace (min/km)</label>
-                                <div class="toggle-switch">
-                                    <input type="checkbox" id="speedAsPace">
-                                    <label for="speedAsPace" class="toggle-slider"></label>
-                                </div>
-                            </div>
-
+  
                             <!-- Stats Selection -->
                             <div id="statsSelectionContainer" class="control-group" style="display: none; margin-top: 1rem;">
                                 <label style="margin-bottom: 0.5rem; display: block;">Select Stats to Show at End:</label>
@@ -654,15 +647,7 @@
                                         <input type="checkbox" id="statDuration" checked>
                                         <label for="statDuration" data-i18n="stats.duration">⏱️ Duration</label>
                                     </div>
-                                    <div class="checkbox-group">
-                                        <input type="checkbox" id="statSpeed" checked>
-                                        <label for="statSpeed" data-i18n="stats.averageSpeed">💨 Average Speed</label>
-                                    </div>
-                                    <div class="checkbox-group">
-                                        <input type="checkbox" id="statPace" checked>
-                                        <label for="statPace" data-i18n="stats.averagePace">👟 Average Pace</label>
-                                    </div>
-                                    <div class="checkbox-group">
+                                      <div class="checkbox-group">
                                         <input type="checkbox" id="statMaxElevation" checked>
                                         <label for="statMaxElevation" data-i18n="stats.maxElevation">🏔️ Maximum Elevation</label>
                                     </div>
@@ -731,6 +716,9 @@
                             <button id="addAnnotationBtn" class="control-btn">
                                 <span data-i18n="controls.addAnnotation">📍 Add Note</span>
                             </button>
+                            <button id="autoPlacePhotosBtn" class="control-btn" title="Automatically place photos based on GPS location">
+                                <span>📸 Auto Place Photos</span>
+                            </button>
                         </div>
 
 
@@ -765,18 +753,9 @@
                                             <span class="live-stat-full-label" data-i18n="controls.elevation"></span>
                                             <span class="live-stat-value" id="liveElevation">0 m</span>
                                         </div>
-                                        <div class="live-stat-item" id="liveSpeedItem" style="display: none;">
-                                            <span class="live-stat-label" id="liveSpeedLabel">S:</span>
-                                            <span class="live-stat-full-label" data-i18n="stats.currentSpeed"></span>
-                                            <span class="live-stat-value" id="liveSpeed">0.0 km/h</span>
-                                        </div>
-                                    </div>
+                                      </div>
 
-                                    <div id="liveSpeedSegments" class="live-speed-segments" style="display: none;">
-                                        <div class="live-speed-segments-title" data-i18n="stats.speedPerKm"></div>
-                                        <div id="liveSpeedSegmentsList" class="live-speed-segments-list"></div>
-                                    </div>
-
+  
                                     <!-- Final stats for end animation -->
                                     <div class="final-stats-content">
                                         <div class="final-stat-box" data-stat="distance">
@@ -791,15 +770,7 @@
                                             <div class="final-stat-label" data-i18n="stats.duration">Duration</div>
                                             <div class="final-stat-value" id="finalDuration">0h 0m</div>
                                         </div>
-                                        <div class="final-stat-box" data-stat="speed">
-                                            <div class="final-stat-label" data-i18n="stats.averageSpeed">Avg Speed</div>
-                                            <div class="final-stat-value" id="finalSpeed">0 km/h</div>
-                                        </div>
-                                        <div class="final-stat-box" data-stat="pace">
-                                            <div class="final-stat-label" data-i18n="stats.averagePace">Avg Pace</div>
-                                            <div class="final-stat-value" id="finalPace">0:00 min/km</div>
-                                        </div>
-                                        <div class="final-stat-box" data-stat="maxelevation">
+                                                <div class="final-stat-box" data-stat="maxelevation">
                                             <div class="final-stat-label" data-i18n="stats.maxElevation">Max Elev</div>
                                             <div class="final-stat-value" id="finalMaxElevation">0 m</div>
                                         </div>
@@ -852,6 +823,18 @@
                                             <span class="elevation-value">0 m</span>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Elevation Values Display -->
+                            <div class="elevation-values-container">
+                                <div class="elevation-value-item">
+                                    <span class="elevation-value-label">Min:</span>
+                                    <span class="elevation-value-text" id="minElevationValue">0 m</span>
+                                </div>
+                                <div class="elevation-value-item">
+                                    <span class="elevation-value-label">Max:</span>
+                                    <span class="elevation-value-text" id="maxElevationValue">0 m</span>
                                 </div>
                             </div>
 
@@ -910,17 +893,7 @@
                             <div class="stat-value" id="duration">0h 0m</div>
                             <div class="stat-label" data-i18n="stats.duration">Duration</div>
                         </div>
-                        <div class="stat-card">
-                            <div class="stat-icon">→</div>
-                            <div class="stat-value" id="averageSpeed">0 km/h</div>
-                            <div class="stat-label" data-i18n="stats.averageSpeed">Speed</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-icon">👟</div>
-                            <div class="stat-value" id="averagePace">0:00 min/km</div>
-                            <div class="stat-label" data-i18n="stats.averagePace">Pace</div>
-                        </div>
-                        <div class="stat-card">
+                          <div class="stat-card">
                             <div class="stat-icon">▲</div>
                             <div class="stat-value" id="maxElevation">0 m</div>
                             <div class="stat-label" data-i18n="stats.maxElevation">Max Elev</div>
