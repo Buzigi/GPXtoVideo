@@ -70,7 +70,7 @@ export class FollowBehindCamera {
         // Simple state variables
         this.isInitialized = false;
         this.shouldTriggerCinematicStart = true;
-        this.currentPreset = 'MEDIUM';
+        this.currentPreset = 'VERY_CLOSE';
         this.lastBearing = 0;
         this.targetBearing = 0;
         const preset = this.getCurrentPresetSettings();

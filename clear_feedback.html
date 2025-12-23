@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clear Feedback Data</title>
+</head>
+<body>
+    <h1>Clearing Feedback Data...</h1>
+    <script>
+        // Clear all feedback-related localStorage items
+        localStorage.removeItem('trailreplay_feedback_solicited');
+        localStorage.removeItem('trailreplay_user_activity');
+        localStorage.removeItem('trailreplay_maybe_later_timestamp');
+
+        console.log('Cleared feedback data from localStorage');
+        console.log('Remaining localStorage keys:', Object.keys(localStorage));
+
+        document.body.innerHTML = '<h1>Feedback data cleared!</h1><p>You can close this window.</p>';
+    </script>
+</body>
+</html>

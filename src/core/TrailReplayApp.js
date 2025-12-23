@@ -1449,10 +1449,11 @@ export class TrailReplayApp {
         const annotationMarkers = document.getElementById('annotationMarkers');
         if (!annotationMarkers || !this.mapRenderer) return;
         annotationMarkers.innerHTML = '';
-        // Combine normal and picture annotations
+        // Combine normal, picture and video annotations
         const annotations = [
             ...(this.mapRenderer.getAnnotations() || []),
-            ...(this.mapRenderer.getPictureAnnotations ? this.mapRenderer.getPictureAnnotations() : [])
+            ...(this.mapRenderer.getPictureAnnotations ? this.mapRenderer.getPictureAnnotations() : []),
+            ...(this.mapRenderer.getVideoAnnotations ? this.mapRenderer.getVideoAnnotations() : [])
         ];
         if (!annotations) return;
 
@@ -1476,7 +1477,13 @@ export class TrailReplayApp {
                 marker.style.left = `${annotation.progress * 100}%`;
             }
             marker.title = annotation.title || '';
-            marker.textContent = annotation.icon || (annotation.type === 'picture' ? '📸' : '📍');
+            // Only show icons for manual text/note annotations, not for auto-placed media
+            // Auto-placed media (pictures/videos) have no marker on elevation profile
+            if (annotation.type === 'picture' || annotation.type === 'video') {
+                // Skip adding marker for auto-placed media
+                return;
+            }
+            marker.textContent = annotation.icon || '📍';
             annotationMarkers.appendChild(marker);
         });
     }

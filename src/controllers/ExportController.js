@@ -9,8 +9,8 @@ export class ExportController {
     }
 
     async exportVideo(mode = 'auto-webm') {
-        // Track activity for feedback solicitation
-        FeedbackSolicitation.trackActivity('video_export');
+        // Feedback solicitation disabled
+        // FeedbackSolicitation.trackActivity('video_export');
 
         // Enhanced validation with better debugging
         console.log('Export video validation:');

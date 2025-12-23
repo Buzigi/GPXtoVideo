@@ -2,7 +2,16 @@
   "permissions": {
     "allow": [
       "WebSearch",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(taskkill:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npx vite:*)",
+      "Bash(powershell:*)",
+      "Bash(node:*)",
+      "Bash(exiftool:*)",
+      "Bash(npm uninstall:*)"
     ],
     "deny": [],
     "ask": []

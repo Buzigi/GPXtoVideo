@@ -181,6 +181,12 @@ export function setupEventListeners(app) {
         autoPlacePhotosBtn.addEventListener('click', () => app.file.autoPlacePhotos());
     }
 
+    // Export video button
+    const exportVideoBtn = byId('exportVideoBtn');
+    if (exportVideoBtn) {
+        exportVideoBtn.addEventListener('click', () => app.videoExporter.exportWithHtml2Canvas());
+    }
+
     // Map controls
     const terrainStyleSelect = byId('terrainStyle');
     if (terrainStyleSelect) {
@@ -285,6 +291,19 @@ export function setupEventListeners(app) {
                 sizeDisplay.textContent = `${size}x`;
             }
             app.map.setMarkerSize(size);
+        });
+    }
+
+    // Playback speed slider
+    const playbackSpeedSlider = byId('playbackSpeed');
+    if (playbackSpeedSlider) {
+        playbackSpeedSlider.addEventListener('input', (e) => {
+            const speed = parseFloat(e.target.value);
+            const speedDisplay = byId('playbackSpeedValue');
+            if (speedDisplay) {
+                speedDisplay.textContent = `${speed.toFixed(2)}x`;
+            }
+            app.map.setAnimationSpeed(speed);
         });
     }
 

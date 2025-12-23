@@ -51,7 +51,7 @@ export class VideoExportController {
     initialize() {
         this.createExportUI();
         this.setupEventListeners();
-        
+
         // Enable live stats by default
         if (this.app.stats && this.app.stats.toggleLiveStats) {
             this.app.stats.toggleLiveStats(true);
@@ -163,7 +163,7 @@ export class VideoExportController {
     }
 
     /**
-     * Create the export panel UI
+     * Create the export panel UI (aspect ratio controls only)
      */
     createExportUI() {
         // Check if export panel already exists
@@ -172,7 +172,7 @@ export class VideoExportController {
             exportPanel = document.createElement('div');
             exportPanel.id = 'exportPanel';
             exportPanel.className = 'export-panel';
-            
+
             // Find a good place to insert it (after controls panel)
             const controlsPanel = document.querySelector('.controls-panel');
             if (controlsPanel && controlsPanel.parentNode) {
@@ -259,7 +259,7 @@ export class VideoExportController {
                     color: #1B2A20;
                     font-weight: 700;
                 }
-                
+
                 /* Video capture container responsive styles */
                 .video-capture-container {
                     transition: all 0.3s ease;
@@ -268,14 +268,14 @@ export class VideoExportController {
                     display: flex;
                     flex-direction: column;
                 }
-                
+
                 /* Ensure map fills the container properly */
                 .video-capture-container .map {
                     width: 100% !important;
                     height: 100% !important;
                     flex: 1;
                 }
-                
+
                 /* Make sure overlays scale with container */
                 .video-capture-container .elevation-profile-container,
                 .video-capture-container .live-stats-overlay,
@@ -285,101 +285,41 @@ export class VideoExportController {
             </style>
             <div class="export-section">
                 <div class="export-header">
-                    <h4>📹 ${t('videoExport.title')}</h4>
-                    <button class="export-help-toggle" id="exportHelpToggle">
-                        <span>${t('videoExport.exportHelp')}</span>
-                    </button>
-                </div>
-                
-                <!-- Collapsible help section -->
-                <div class="export-help" id="exportHelp" style="display: none;">
-                    <div class="export-option-info">
-                        <div class="export-option">
-                            <strong>${this.exportModes.webm.icon} ${t('videoExport.autoWebM')}</strong>
-                            <p>${t('videoExport.webMDescription')}</p>
-                        </div>
-                        <div class="export-option">
-                            <strong>${this.exportModes.mp4.icon} ${t('videoExport.autoMP4')}</strong>
-                            <p>${t('videoExport.mp4Description')}</p>
-                        </div>
-                        <div class="export-option">
-                            <strong>${this.exportModes.manual.icon} ${t('videoExport.manualMode')}</strong>
-                            <p>${t('videoExport.manualDescription')}</p>
-                            <div class="manual-instructions">
-                                <p><strong>Windows:</strong> <kbd>Win</kbd> + <kbd>G</kbd> → ${t('videoExport.gameBarRecord')}</p>
-                                <p><strong>Mac:</strong> <kbd>⌘</kbd> + <kbd>⇧</kbd> + <kbd>5</kbd> → ${t('videoExport.recordSelectedPortion')}</p>
-                            </div>
-                        </div>
-                    </div>
+                    <h4>📹 Video Export Settings</h4>
                 </div>
 
                 <!-- Aspect Ratio Selection -->
                 <div class="aspect-ratio-section">
+                    <label class="section-label">Aspect Ratio</label>
                     <div class="aspect-ratio-options">
                         <label class="aspect-option">
                             <input type="radio" name="aspectRatio" value="16:9">
                             <span class="aspect-visual aspect-16-9"></span>
-                            <span class="aspect-label">${t('videoExport.landscape')}</span>
+                            <span class="aspect-label">Landscape</span>
                         </label>
                         <label class="aspect-option">
-                            <input type="radio" name="aspectRatio" value="1:1" checked>
+                            <input type="radio" name="aspectRatio" value="1:1">
                             <span class="aspect-visual aspect-1-1"></span>
-                            <span class="aspect-label">${t('videoExport.square')}</span>
+                            <span class="aspect-label">Square</span>
                         </label>
                         <label class="aspect-option">
-                            <input type="radio" name="aspectRatio" value="9:16">
+                            <input type="radio" name="aspectRatio" value="9:16" checked>
                             <span class="aspect-visual aspect-9-16"></span>
-                            <span class="aspect-label">${t('videoExport.mobile')}</span>
+                            <span class="aspect-label">Mobile</span>
                         </label>
                     </div>
-                </div>
-
-                <!-- Export Buttons -->
-                <div class="export-buttons">
-                    <button id="exportWebmBtn" class="export-btn">
-                        <span>${this.exportModes.webm.icon}</span>
-                        <span>${t('videoExport.autoWebMShort')}</span>
-                    </button>
-                    <button id="exportMp4Btn" class="export-btn">
-                        <span>${this.exportModes.mp4.icon}</span>
-                        <span>${t('videoExport.autoMP4Short')}</span>
-                    </button>
-                    <button id="exportManualBtn" class="export-btn">
-                        <span>${this.exportModes.manual.icon}</span>
-                        <span>${t('videoExport.manualModeShort')}</span>
-                    </button>
                 </div>
             </div>
         `;
     }
 
+
     /**
      * Setup event listeners for export buttons
      */
     setupEventListeners() {
-        const exportHelpToggle = document.getElementById('exportHelpToggle');
-        const exportWebmBtn = document.getElementById('exportWebmBtn');
-        const exportMp4Btn = document.getElementById('exportMp4Btn');
-        const exportManualBtn = document.getElementById('exportManualBtn');
-
-        if (exportHelpToggle) {
-            exportHelpToggle.addEventListener('click', this.toggleExportHelp.bind(this));
-        }
-        
-        if (exportWebmBtn) {
-            exportWebmBtn.addEventListener('click', () => this.startExport('webm'));
-        }
-        
-        if (exportMp4Btn) {
-            exportMp4Btn.addEventListener('click', () => this.startExport('mp4'));
-        }
-        
-        if (exportManualBtn) {
-            exportManualBtn.addEventListener('click', () => this.startManualRecording());
-        }
-
-        // Setup keyboard handler for manual recording
-        this.setupManualRecordingKeyboardHandler();
+        // The main export button is handled in eventListeners.js
+        // No additional listeners needed here since we removed the duplicate button
 
         // Setup aspect ratio change handlers after UI is rendered
         setTimeout(() => {
@@ -745,28 +685,36 @@ export class VideoExportController {
      * Validate if export is possible
      */
     validateExportPrerequisites() {
+        console.log('🔍 Validating prerequisites...');
+
         // Check for valid track data
-        const hasTrackData = this.app.currentTrackData || 
+        const hasTrackData = this.app.currentTrackData ||
                            (this.app.journeyData && this.app.journeyData.coordinates && this.app.journeyData.coordinates.length > 0);
-        
+
+        console.log('📍 Has track data:', !!hasTrackData);
+        console.log('📍 Map renderer exists:', !!this.app.mapRenderer);
+
         if (!this.app.mapRenderer || !hasTrackData) {
+            console.error('❌ No track data or map renderer');
             this.app.showMessage(t('videoExport.noTrackData'), 'error');
             return false;
         }
 
-        // Check for browser support
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-            this.app.showMessage(t('videoExport.browserNotSupported'), 'error');
-            return false;
-        }
+        // For canvas capture, we don't need getDisplayMedia
+        // Check for basic browser support
+        console.log('📍 navigator.mediaDevices exists:', !!navigator.mediaDevices);
 
         // Check map canvas
         const mapElement = this.app.mapRenderer.map.getCanvas();
+        console.log('📍 Map canvas exists:', !!mapElement);
+
         if (!mapElement) {
+            console.error('❌ Map canvas not ready');
             this.app.showMessage(t('videoExport.mapNotReady'), 'error');
             return false;
         }
 
+        console.log('✅ All prerequisites passed');
         return true;
     }
 
@@ -774,35 +722,52 @@ export class VideoExportController {
      * Start video export process
      */
     async startExport(mode) {
+        console.log('🚀 startExport called with mode:', mode);
+
         if (this.isExporting) {
+            console.log('❌ Already exporting, returning');
             this.app.showMessage(t('videoExport.exportInProgress'), 'warning');
             return;
         }
 
-        if (!this.validateExportPrerequisites()) {
+        const prerequisites = this.validateExportPrerequisites();
+        console.log('🔍 Prerequisites valid:', prerequisites);
+
+        if (!prerequisites) {
+            console.log('❌ Prerequisites failed, returning');
             return;
         }
 
-        // Show confirmation dialog
-        const shouldContinue = await this.showExportConfirmation(mode);
-        if (!shouldContinue) return;
+        // Confirmation already shown by the time we get here
+        console.log('📹 Starting export directly (confirmation already shown)');
 
         try {
+            console.log('📹 Setting export flags...');
             this.isExporting = true;
             this.currentExportMode = mode;
-            
+            console.log('📹 Export flags set:', { isExporting: this.isExporting, currentExportMode: this.currentExportMode });
+
             // Prevent window resize/minimize during export
             this.preventWindowChanges();
-            
+
             // Track video export attempt
             const selectedAspect = this.getSelectedAspectRatio();
             AnalyticsTracker.trackVideoExport(mode, selectedAspect);
-            
+            console.log('📊 Analytics tracked for aspect ratio:', selectedAspect);
 
-            
+            console.log('📍 About to choose export method based on mode:', mode);
             if (mode === 'webm') {
+                console.log('📹 Calling exportAutoWebM...');
                 await this.exportAutoWebM();
             } else if (mode === 'mp4') {
+                console.log('📹 About to call exportAutoMP4...');
+                // Force UI update before starting heavy work
+                this.updateExportButton('0% - Starting export...');
+
+                // Add a small delay to ensure UI updates
+                await new Promise(resolve => setTimeout(resolve, 100));
+
+                console.log('📹 Now calling exportAutoMP4...');
                 await this.exportAutoMP4();
             }
             
@@ -865,35 +830,49 @@ export class VideoExportController {
     async exportAutoMP4() {
         console.log('🚀 Starting advanced MP4 export...');
 
+        // Create progress modal
         this.createProgressModal();
         this.updateProgress(5, 'Initializing MP4 export...');
 
+        // Also show a simple overlay as fallback
+        this.showSimpleExportOverlay('Initializing MP4 export...');
+
+        // Update button with progress
+        this.updateExportButton('5% - Initializing...');
+
         try {
             // Step 1: Validate browser capabilities
+            console.log('🔍 Validating MP4 support...');
             const canRecordMP4 = this.validateMP4Support();
             if (!canRecordMP4) {
                             // Fallback to WebM with automatic conversion message
+            console.log('⚠️ MP4 not supported, falling back to WebM');
             this.app.showMessage(t('videoExport.mp4NotSupported'), 'warning');
             return this.exportAutoWebM();
             }
 
             // Step 2: Prepare the environment
+            console.log('📋 Preparing environment...');
             await this.prepareForExport();
             this.updateProgress(15, 'Environment prepared...');
 
             // Step 3: Load html2canvas library if needed
+            console.log('📚 Loading capture libraries...');
             await this.loadHtml2Canvas();
             this.updateProgress(20, 'Capture libraries loaded...');
 
             // Step 4: Setup canvas recording infrastructure
+            console.log('🎥 Setting up canvas recording...');
             await this.setupCanvasRecording();
             this.updateProgress(25, 'Canvas recording setup complete...');
 
             // Step 4: Hide UI elements for clean recording
+            console.log('👁️ Optimizing UI for recording...');
             this.hideUIForRecording();
             this.updateProgress(30, 'UI optimized for recording...');
 
             // Step 5: Preload all necessary tiles
+            console.log('🗺️ Preloading map tiles...');
             this.updateProgress(35, 'Preloading map tiles...');
             await this.preloadTiles((progress) => {
                 this.updateProgress(35 + (progress * 25), `Loading tiles... ${Math.round(progress * 100)}%`);
@@ -1055,9 +1034,10 @@ export class VideoExportController {
         const optimalSettings = MP4Utils.getOptimalRecordingSettings();
         console.log('Using optimal recording settings:', optimalSettings);
 
-        // Get the actual container dimensions
-        const containerRect = videoCaptureContainer.getBoundingClientRect();
-        console.log('Video capture container size:', containerRect);
+        // Get the map container dimensions (we're capturing the map, not videoCaptureContainer)
+        const mapContainer = document.getElementById('map');
+        const containerRect = mapContainer ? mapContainer.getBoundingClientRect() : videoCaptureContainer.getBoundingClientRect();
+        console.log('Map container size for video capture:', containerRect);
 
         // Get selected aspect ratio and calculate dimensions
         const selectedAspectRatio = this.getSelectedAspectRatio();
@@ -1433,19 +1413,62 @@ export class VideoExportController {
     }
 
     /**
-     * Capture the videoCaptureContainer content to the recording canvas
+     * Capture the entire map container content to the recording canvas
      */
     async captureContainerToCanvas() {
-        const { width, height, scale, offsetX, offsetY, scaledWidth, scaledHeight, containerRect } = this.recordingDimensions;
-        
+        const { width, height } = this.recordingDimensions;
+
         // Clear canvas with background color
         this.recordingContext.fillStyle = '#000000';
         this.recordingContext.fillRect(0, 0, width, height);
-        
-        // Method 1: Try using html2canvas if available
+
+        // Ensure html2canvas is loaded
+        if (!window.html2canvas) {
+            await this.loadHtml2Canvas();
+        }
+
         if (window.html2canvas) {
             try {
-                const canvas = await html2canvas(this.videoCaptureContainer, {
+                // Get the video capture container which contains the map and ALL overlays
+                const captureContainer = document.getElementById('videoCaptureContainer');
+                const mapContainer = document.getElementById('map');
+
+                if (!captureContainer) {
+                    console.error('Video capture container not found, falling back to map container');
+                    if (!mapContainer) {
+                        throw new Error('Neither video capture container nor map container found');
+                    }
+                }
+
+                const targetContainer = captureContainer || mapContainer;
+                console.log('📸 Capturing container:', targetContainer.id);
+                console.log('Container found:', !!targetContainer);
+                console.log('Container children count:', targetContainer ? targetContainer.children.length : 0);
+
+        // Log key elements that should be captured
+        const elevationProfile = document.querySelector('.elevation-profile-container');
+        const elevationValues = document.querySelector('.elevation-values-container');
+        const liveStats = document.querySelector('.live-stats-overlay');
+        const photoOverlay = document.querySelector('.picture-annotation-overlay-small');
+
+        console.log('Elements to capture:');
+        console.log('- Elevation profile:', !!elevationProfile);
+        console.log('- Elevation values:', !!elevationValues);
+        console.log('- Live stats:', !!liveStats);
+        console.log('- Photo overlay:', !!photoOverlay);
+
+        // Check if photo overlay is positioned relative to capture container
+        if (photoOverlay && captureContainer) {
+            const photoRect = photoOverlay.getBoundingClientRect();
+            const containerRect = captureContainer.getBoundingClientRect();
+            console.log('Photo overlay position relative to container:', {
+                left: photoRect.left - containerRect.left,
+                top: photoRect.top - containerRect.top
+            });
+        }
+
+                // Capture the container with all its children
+                const canvas = await html2canvas(targetContainer, {
                     width: width,
                     height: height,
                     backgroundColor: null,
@@ -1453,58 +1476,68 @@ export class VideoExportController {
                     useCORS: true,
                     logging: false,
                     scale: 1,
-                    ignoreElements: (element) => {
-                        // Ignore certain elements that might cause issues
-                        return element.tagName === 'SCRIPT' || element.tagName === 'STYLE';
+                    x: 0,
+                    y: 0,
+                    foreignObjectRendering: true,
+                    imageTimeout: 5000,
+                    removeContainer: false,
+                    onclone: (clonedDoc) => {
+                        // Get the correct cloned container
+                        const clonedTarget = clonedDoc.getElementById(targetContainer.id);
+                        if (clonedTarget) {
+                            // Force visibility of all overlays
+                            const elements = clonedTarget.querySelectorAll('*');
+                            elements.forEach(el => {
+                                const style = window.getComputedStyle(el);
+                                if (style.visibility === 'hidden') {
+                                    el.style.visibility = 'visible';
+                                }
+                            });
+
+                            // Ensure photo overlay is visible
+                            const photoOverlay = clonedTarget.querySelector('.picture-annotation-overlay-small');
+                            if (photoOverlay) {
+                                photoOverlay.style.display = 'flex';
+                                photoOverlay.style.opacity = '1';
+                                photoOverlay.style.visibility = 'visible';
+                                console.log('✅ Photo overlay forced visible in clone');
+                            }
+
+                            // Ensure elevation profile is visible
+                            const elevationProfile = clonedTarget.querySelector('.elevation-profile-container');
+                            if (elevationProfile) {
+                                elevationProfile.style.display = 'block';
+                                elevationProfile.style.visibility = 'visible';
+                            }
+
+                            // Ensure live stats are visible
+                            const liveStats = clonedTarget.querySelector('.live-stats-overlay');
+                            if (liveStats) {
+                                liveStats.style.display = 'block';
+                                liveStats.style.visibility = 'visible';
+                            }
+                        }
                     }
                 });
-                
-                // Draw the html2canvas result directly (no scaling needed)
+
+                // Draw the captured canvas
                 this.recordingContext.drawImage(canvas, 0, 0, width, height);
-                
-                // Always manually draw the programmatic logo over html2canvas result
+
+                // Draw the programmatic logo
                 await this.drawProgrammaticLogo();
-                
+
+                console.log('✅ Map container captured successfully');
                 return;
             } catch (error) {
-                console.warn('html2canvas failed, using manual method:', error);
+                console.error('❌ html2canvas capture failed:', error);
+                throw error;
             }
         } else {
-            console.log('html2canvas not available, using manual DOM capture');
+            throw new Error('html2canvas not available');
         }
-
-        // Method 2: Manual DOM element capture with proper scaling
-        await this.manualDOMCapture();
     }
 
-    /**
-     * Manual DOM capture approach - captures elements individually (direct mapping)
-     */
-    async manualDOMCapture() {
-        const { width, height } = this.recordingDimensions;
-
-        // 1. Draw the map canvas first (direct mapping since container matches target size)
-        const mapCanvas = this.app.mapRenderer.map.getCanvas();
-        if (mapCanvas) {
-            this.recordingContext.drawImage(mapCanvas, 0, 0, width, height);
-        }
-
-        // 2. Capture and draw the live stats overlay
-        await this.drawLiveStatsOverlay();
-
-        // 3. Capture and draw the elevation profile
-        await this.drawElevationProfile();
-
-        // 4. Draw the programmatic logo watermark (DOM logo removed)
-        await this.drawProgrammaticLogo();
-
-        // 5. Draw any active annotations
-        await this.drawActiveAnnotations();
-
-        // 6. Draw final animation stats if animation is complete
-        await this.drawFinalAnimationStats(this.recordingContext);
-    }
-
+    
     /**
      * Fallback method: just capture the map canvas
      */
@@ -1865,14 +1898,75 @@ export class VideoExportController {
         // 3. Capture and draw the elevation profile
         await this.drawHighQualityElevationProfile(context);
 
+        // 3.5. Draw elevation values (min/max)
+        await this.drawElevationValuesToContext(context);
+
         // 4. Draw the programmatic logo watermark (DOM logo removed)
         await this.drawHighQualityProgrammaticLogo(context);
 
-        // 5. Draw any active annotations
+        // 5. Draw photo overlays
+        await this.drawPhotoOverlay(context);
+
+        // 6. Draw any active annotations
         await this.drawHighQualityAnnotations(context);
 
-        // 6. Draw final animation stats if animation is complete
+        // 7. Draw final animation stats if animation is complete
         await this.drawFinalAnimationStats(context);
+    }
+
+    /**
+     * Draw photo overlay to context
+     */
+    async drawPhotoOverlay(context) {
+        // Get the video capture container to calculate relative positions
+        const videoContainer = document.getElementById('videoCaptureContainer');
+        if (!videoContainer) return;
+
+        const containerRect = videoContainer.getBoundingClientRect();
+
+        // Find the photo overlay
+        const photoOverlay = document.querySelector('.picture-annotation-overlay-small');
+        if (!photoOverlay || photoOverlay.style.display === 'none') return;
+
+        console.log('📸 Capturing photo overlay for export');
+
+        // Get photo position relative to container
+        const photoRect = photoOverlay.getBoundingClientRect();
+        const x = photoRect.left - containerRect.left;
+        const y = photoRect.top - containerRect.top;
+
+        // Get the image element
+        const img = photoOverlay.querySelector('img');
+        if (!img || !img.src) return;
+
+        // Draw the photo
+        try {
+            // Create an image object to ensure it's loaded
+            const photoImg = new Image();
+            photoImg.crossOrigin = 'anonymous';
+
+            await new Promise((resolve, reject) => {
+                photoImg.onload = resolve;
+                photoImg.onerror = reject;
+                photoImg.src = img.src;
+            });
+
+            // Draw background panel
+            context.fillStyle = 'rgba(27, 42, 32, 0.85)';
+            context.fillRect(x, y, photoRect.width, photoRect.height);
+
+            // Draw the image
+            context.drawImage(photoImg, x + 8, y + 8, photoRect.width - 16, photoRect.height - 16);
+
+            // Draw border
+            context.strokeStyle = 'rgba(193, 101, 47, 0.4)';
+            context.lineWidth = 1;
+            context.strokeRect(x, y, photoRect.width, photoRect.height);
+
+            console.log('✅ Photo overlay drawn successfully');
+        } catch (error) {
+            console.error('❌ Failed to draw photo overlay:', error);
+        }
     }
 
     /**
@@ -4446,11 +4540,23 @@ export class VideoExportController {
      * Create progress modal
      */
     createProgressModal() {
+        console.log('📊 Creating progress modal...');
         this.progressModal = document.createElement('div');
         this.progressModal.className = 'modal enhanced-progress-modal';
-        this.progressModal.style.zIndex = '10000'; // Ensure it's always on top
-        this.progressModal.style.position = 'fixed';
-        this.progressModal.style.display = 'block';
+        this.progressModal.id = 'exportProgressModal'; // Add ID for debugging
+        this.progressModal.style.cssText = `
+            z-index: 99999 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: rgba(0, 0, 0, 0.7) !important;
+            visibility: visible !important;
+        `;
         this.progressModal.innerHTML = `
             <style>
                 .enhanced-progress-modal {
@@ -4536,8 +4642,27 @@ export class VideoExportController {
                 </div>
             </div>
         `;
+
+        // Remove any existing progress modal
+        const existingModal = document.getElementById('exportProgressModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
         document.body.appendChild(this.progressModal);
-        
+
+        // Force visibility
+        setTimeout(() => {
+            const modal = document.getElementById('exportProgressModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                modal.style.visibility = 'visible';
+                console.log('✅ Progress modal should be visible now');
+            } else {
+                console.error('❌ Progress modal not found in DOM!');
+            }
+        }, 10);
+
         // Add cancel button event listener
         const cancelBtn = document.getElementById('cancelExportBtn');
         if (cancelBtn) {
@@ -4554,14 +4679,14 @@ export class VideoExportController {
     updateProgress(percent, status) {
         const progressBar = document.getElementById('exportProgressBar');
         const progressText = document.getElementById('exportProgressText');
-        
+
         if (progressBar && progressText) {
             const fill = progressBar.querySelector('.progress-fill');
             if (fill) {
                 fill.style.width = Math.min(100, Math.max(0, percent)) + '%';
             }
             progressText.textContent = status;
-            
+
             // Ensure the modal stays visible and on top
             if (this.progressModal) {
                 this.progressModal.style.display = 'block';
@@ -4569,69 +4694,133 @@ export class VideoExportController {
                 this.progressModal.style.zIndex = '10000';
             }
         }
+
+        // Also update the simple overlay
+        const overlay = document.getElementById('simpleExportOverlay');
+        if (overlay) {
+            const textSpan = overlay.querySelector('span');
+            if (textSpan) {
+                textSpan.textContent = `${Math.round(percent)}% - ${status}`;
+            }
+        }
+
+        // Update the export button with progress
+        this.updateExportButton(`${Math.round(percent)}% - ${status}`);
     }
 
     /**
      * Show export confirmation dialog
      */
     async showExportConfirmation(mode) {
-        return new Promise((resolve) => {
-            const modal = document.createElement('div');
-            modal.className = 'modal';
-            
-            // Get mode-specific translations
-            let modeTitle, modeDescription;
-            if (mode === 'webm') {
-                modeTitle = t('videoExport.autoWebM');
-                modeDescription = t('videoExport.webMDescription');
-            } else if (mode === 'mp4') {
-                modeTitle = t('videoExport.autoMP4');
-                modeDescription = t('videoExport.mp4Description');
-            } else {
-                modeTitle = this.exportModes[mode].name;
-                modeDescription = this.exportModes[mode].description;
-            }
-            
-            modal.innerHTML = `
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h3>${this.exportModes[mode].icon} ${modeTitle}</h3>
-                    </div>
-                    <div class="modal-body">
-                        <p>${modeDescription}</p>
-                        <div class="export-confirmation-tips">
-                            <h4>${t('videoExport.beforeExporting')}:</h4>
-                            <ul>
-                                <li>${t('videoExport.ensurePerformance')}</li>
-                                <li>${t('videoExport.closeUnnecessaryApps')}</li>
-                                <li>${t('videoExport.keepTabActiveDuringExport')}</li>
-                                <li>${t('videoExport.doNotResizeWindowConfirm')}</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button class="btn btn-secondary" id="cancelExport">${t('videoExport.cancel')}</button>
-                        <button class="btn btn-primary" id="confirmExport">${t('videoExport.startExport')}</button>
-                    </div>
+        // Always use MP4 mode and show the export dialog
+        console.log('📹 Opening export confirmation dialog for MP4 video');
+        console.log('📹 Current mode:', mode);
+        console.log('📹 isExporting:', this.isExporting);
+
+        // Get the export button to modify it directly
+        const exportBtn = document.getElementById('exportVideoBtn');
+        const originalText = exportBtn ? exportBtn.innerHTML : '';
+
+        const confirmed = await this.showExportDialog();
+        console.log('📹 Dialog returned:', confirmed);
+
+        if (!confirmed) {
+            console.log('📹 User cancelled export');
+            // Restore button text
+            if (exportBtn) exportBtn.innerHTML = originalText;
+            return false;
+        }
+
+        // IMMEDIATELY show progress on the button itself
+        if (exportBtn) {
+            exportBtn.innerHTML = '⏳ EXPORTING...';
+            exportBtn.style.background = '#ff6b35';
+            exportBtn.disabled = true;
+            console.log('✅ Button updated to show exporting state');
+        }
+
+        console.log('📹 User confirmed, returning true to start export');
+        return true;
+    }
+
+    /**
+     * Show simple export overlay as fallback
+     */
+    showSimpleExportOverlay(message) {
+        // Create a simple overlay that's guaranteed to be visible
+        const overlay = document.createElement('div');
+        overlay.id = 'simpleExportOverlay';
+        overlay.innerHTML = `
+            <div style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #2E7D32;
+                color: white;
+                padding: 15px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                z-index: 999999;
+                font-size: 16px;
+                font-weight: bold;
+                max-width: 300px;
+            ">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="animation: spin 1s linear infinite;">⚙️</div>
+                    <span>${message}</span>
                 </div>
-            `;
-            
-            document.body.appendChild(modal);
-            
-            const cleanup = () => {
-                document.body.removeChild(modal);
-            };
-            
-            modal.querySelector('#cancelExport').addEventListener('click', () => {
-                cleanup();
-                resolve(false);
-            });
-            
-            modal.querySelector('#confirmExport').addEventListener('click', () => {
-                cleanup();
-                resolve(true);
-            });
-        });
+            </div>
+            <style>
+                @keyframes spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+            </style>
+        `;
+        document.body.appendChild(overlay);
+        console.log('✅ Simple export overlay shown');
+    }
+
+    /**
+     * Hide simple export overlay
+     */
+    hideSimpleExportOverlay() {
+        const overlay = document.getElementById('simpleExportOverlay');
+        if (overlay) {
+            overlay.remove();
+        }
+    }
+
+    /**
+     * Update the export button with progress
+     */
+    updateExportButton(text) {
+        const exportBtn = document.getElementById('exportVideoBtn');
+        if (exportBtn) {
+            exportBtn.innerHTML = `⏳ ${text}`;
+            console.log(`✅ Button updated: ${text}`);
+        }
+    }
+
+    /**
+     * Show the export dialog with options
+     */
+    async showExportDialog() {
+        // Use browser's native confirm dialog to avoid any DOM/event issues
+        console.log('📹 Showing native export confirmation dialog');
+
+        const confirmed = window.confirm(
+            'Export the trail replay as an MP4 video with all overlays and statistics?\n\n' +
+            'This may take a few minutes depending on the track length.'
+        );
+
+        if (confirmed) {
+            console.log('✅ Export confirmed!');
+            return true;
+        } else {
+            console.log('❌ Export cancelled');
+            return false;
+        }
     }
 
     /**
@@ -4700,7 +4889,7 @@ export class VideoExportController {
             if (e.key === 'Escape' && this.currentExportMode === 'manual' && this.isExporting) {
                 console.log('Escape pressed - exiting manual recording mode');
                 this.cleanup();
-                this.app.showMessage(t('videoExport.manualRecordingExited'), 'info');
+                this.app.showMessage('Manual recording exited', 'info');
             }
         });
 
@@ -4715,11 +4904,11 @@ export class VideoExportController {
         const resetBtn = document.getElementById('resetBtn');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
-                            if (this.currentExportMode === 'manual' && this.isExporting) {
-                console.log('Reset pressed during manual recording - exiting manual recording mode');
-                this.cleanup();
-                this.app.showMessage(t('videoExport.manualRecordingExited'), 'info');
-            }
+                if (this.currentExportMode === 'manual' && this.isExporting) {
+                    console.log('Reset pressed during manual recording - exiting manual recording mode');
+                    this.cleanup();
+                    this.app.showMessage('Manual recording exited', 'info');
+                }
             });
         }
     }
@@ -4735,13 +4924,13 @@ export class VideoExportController {
         // Prevent window resize
         window.onresize = (e) => {
             e.preventDefault();
-            this.app.showMessage(t('videoExport.cannotResizeWindow'), 'warning');
+            this.app.showMessage('Cannot resize window during export', 'warning');
             return false;
         };
         
         // Warn before closing/refreshing
         window.onbeforeunload = (e) => {
-            const message = t('videoExport.warningBeforeClose');
+            const message = "Export in progress. Are you sure you want to leave?";
             e.returnValue = message;
             return message;
         };
@@ -4752,7 +4941,7 @@ export class VideoExportController {
                 // Show warning when user tries to minimize or switch tabs
                 setTimeout(() => {
                     if (this.isExporting) {
-                        this.app.showMessage(t('videoExport.keepWindowVisible'), 'warning');
+                        this.app.showMessage('Please keep the window visible during export', 'warning');
                     }
                 }, 100);
             }
@@ -4781,6 +4970,164 @@ export class VideoExportController {
     }
 
     /**
+     * Draw elevation values (min/max) to a canvas context
+     */
+    async drawElevationValuesToContext(context) {
+        const valuesContainer = document.querySelector('.elevation-values-container');
+        if (!valuesContainer || valuesContainer.style.display === 'none') return;
+
+        const videoContainer = document.getElementById('videoCaptureContainer');
+        if (!videoContainer) return;
+
+        const containerRect = videoContainer.getBoundingClientRect();
+        const valuesRect = valuesContainer.getBoundingClientRect();
+
+        // Get the values
+        const minEl = valuesContainer.querySelector('.elevation-min-value');
+        const maxEl = valuesContainer.querySelector('.elevation-max-value');
+
+        if (!minEl || !maxEl) return;
+
+        const minValue = minEl.textContent;
+        const maxValue = maxEl.textContent;
+
+        // Calculate position
+        const x = valuesRect.left - containerRect.left;
+        const y = valuesRect.top - containerRect.top;
+
+        console.log('📊 Drawing elevation values:', { minValue, maxValue, x, y });
+
+        // Draw background
+        context.fillStyle = 'rgba(27, 42, 32, 0.9)';
+        context.fillRect(x, y, valuesRect.width, valuesRect.height);
+
+        // Draw min value
+        context.fillStyle = '#fff';
+        context.font = 'bold 14px Arial';
+        context.textAlign = 'left';
+        context.fillText(`Min: ${minValue}`, x + 10, y + valuesRect.height / 2 - 5);
+
+        // Draw max value
+        context.textAlign = 'right';
+        context.fillText(`Max: ${maxValue}`, x + valuesRect.width - 10, y + valuesRect.height / 2 - 5);
+    }
+
+    /**
+     * Draw elevation values (min/max) below the elevation profile
+     */
+    async drawElevationValues() {
+        const valuesContainer = document.querySelector('.elevation-values-container');
+        if (!valuesContainer || valuesContainer.style.display === 'none') return;
+
+        const { width, height } = this.recordingDimensions;
+        const ctx = this.recordingContext;
+
+        // Position matching CSS: bottom: 0.75rem, left: 0.75rem, right: 0.75rem
+        const margin = 12; // 0.75rem = 12px
+        const y = height - margin - 20; // Position below elevation profile
+        const containerWidth = width - (margin * 2);
+
+        // Get min and max values
+        const minValue = document.getElementById('minElevationValue');
+        const maxValue = document.getElementById('maxElevationValue');
+
+        if (minValue && maxValue) {
+            // Draw background for min value
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(margin, y - 15, 120, 30);
+
+            // Draw min value
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('Min:', margin + 10, y + 3);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 14px JetBrains Mono';
+            ctx.fillText(minValue.textContent, margin + 40, y + 3);
+
+            // Draw background for max value
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(width - margin - 120, y - 15, 120, 30);
+
+            // Draw max value
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillText('Max:', width - margin - 100, y + 3);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 14px JetBrains Mono';
+            ctx.fillText(maxValue.textContent, width - margin - 70, y + 3);
+        }
+    }
+
+    /**
+     * Draw photo overlays on the map
+     */
+    async drawPhotoOverlays() {
+        if (!this.app.mapRenderer || !this.app.mapRenderer.pictureAnnotations) return;
+
+        const { width, height } = this.recordingDimensions;
+        const ctx = this.recordingContext;
+
+        // Get the map container to determine positions
+        const mapContainer = document.getElementById('map');
+        if (!mapContainer) return;
+
+        const containerRect = mapContainer.getBoundingClientRect();
+        const mapCanvas = this.app.mapRenderer.map.getCanvas();
+
+        // Get active photo annotation
+        const activeAnnotation = this.app.mapRenderer.pictureAnnotations.activePictureAnnotation;
+        const pauseOverlay = this.app.mapRenderer.pictureAnnotations.pauseOverlay;
+
+        if (activeAnnotation && pauseOverlay && pauseOverlay.style.display !== 'none') {
+            // Get the photo overlay dimensions and position
+            const overlayRect = pauseOverlay.getBoundingClientRect();
+            const mapRect = mapCanvas.getBoundingClientRect();
+
+            // Calculate position relative to map
+            const relativeX = overlayRect.left - mapRect.left;
+            const relativeY = overlayRect.top - mapRect.top;
+
+            // Scale to recording dimensions
+            const scaleX = width / mapRect.width;
+            const scaleY = height / mapRect.height;
+
+            // Draw background
+            ctx.fillStyle = 'rgba(27, 42, 32, 0.85)';
+            ctx.fillRect(
+                relativeX * scaleX,
+                relativeY * scaleY,
+                overlayRect.width * scaleX,
+                overlayRect.height * scaleY
+            );
+
+            // Draw the photo if it exists
+            if (activeAnnotation.imageData && activeAnnotation.imageData.url) {
+                try {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                        img.src = activeAnnotation.imageData.url;
+                    });
+
+                    // Draw image with object-fit: cover behavior
+                    ctx.drawImage(
+                        img,
+                        (relativeX + 8) * scaleX, // 8px padding
+                        (relativeY + 8) * scaleY,
+                        (overlayRect.width - 16) * scaleX, // Subtract padding
+                        (overlayRect.height - 16) * scaleY
+                    );
+                } catch (error) {
+                    console.warn('Failed to draw photo overlay:', error);
+                }
+            }
+        }
+    }
+
+    /**
      * Cleanup export resources
      */
     cleanup() {
@@ -4788,10 +5135,22 @@ export class VideoExportController {
 
         this.isExporting = false;
         this.currentExportMode = null;
-        
+
+        // Hide the simple overlay
+        this.hideSimpleExportOverlay();
+
+        // Restore the export button
+        const exportBtn = document.getElementById('exportVideoBtn');
+        if (exportBtn) {
+            exportBtn.innerHTML = '📹 Export Video';
+            exportBtn.style.background = '';
+            exportBtn.disabled = false;
+            console.log('✅ Export button restored');
+        }
+
         // Restore window behavior
         this.restoreWindowChanges();
-        
+
         // Reset recording timing
         this.recordingStartTime = null;
         this.estimatedDuration = null;
@@ -4871,11 +5230,259 @@ export class VideoExportController {
      */
     destroy() {
         this.cleanup();
-        
+
         // Remove event listeners
         const exportPanel = document.getElementById('exportPanel');
         if (exportPanel) {
             exportPanel.remove();
         }
+    }
+
+    /**
+     * Export video using html2canvas frame-by-frame capture
+     */
+    async exportWithHtml2Canvas() {
+        console.log('🎬 Starting html2canvas frame-by-frame export...');
+
+        if (this.isExporting) {
+            this.app.showMessage('Export already in progress', 'warning');
+            return;
+        }
+
+        // Show confirmation dialog
+        const confirmed = await this.showExportConfirmation('mp4');
+        if (!confirmed) return;
+
+        try {
+            this.isExporting = true;
+
+            // Create progress modal
+            this.createProgressModal();
+            this.updateProgress(5, 'Preparing export...');
+            this.updateExportButton('5% - Preparing...');
+
+            // Load html2canvas
+            await this.loadHtml2Canvas();
+            this.updateProgress(10, 'Loading capture libraries...');
+            this.updateExportButton('10% - Loading libraries...');
+
+            // Get dimensions
+            const { width, height } = this.getExportDimensions();
+
+            // Calculate video settings
+            const fps = 24; // Lower fps for smoother capture
+            const duration = 10; // 10 second video
+            const totalFrames = duration * fps;
+
+            console.log(`📹 Export settings: ${duration}s @ ${fps}fps = ${totalFrames} frames`);
+
+            // Create video canvas
+            const videoCanvas = document.createElement('canvas');
+            videoCanvas.width = width;
+            videoCanvas.height = height;
+            const ctx = videoCanvas.getContext('2d');
+
+            // Start recording with codec detection
+            const stream = videoCanvas.captureStream(fps);
+
+            // Check for MP4 support first
+            const codecs = [
+                'video/mp4;codecs=h264',
+                'video/mp4;codecs=avc1',
+                'video/mp4;codecs=hev1',
+                'video/mp4;codecs=vp9',
+                'video/mp4',
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ];
+
+            let supportedMimeType = null;
+            for (const codec of codecs) {
+                if (MediaRecorder.isTypeSupported(codec)) {
+                    supportedMimeType = codec;
+                    console.log(`✅ Using codec: ${codec}`);
+                    break;
+                }
+            }
+
+            if (!supportedMimeType) {
+                throw new Error('No supported video codecs found');
+            }
+
+            const isWebM = supportedMimeType.includes('webm');
+            const recorder = new MediaRecorder(stream, {
+                mimeType: supportedMimeType,
+                videoBitsPerSecond: 8000000
+            });
+
+            const chunks = [];
+            recorder.ondataavailable = e => {
+                if (e.data.size > 0) chunks.push(e.data);
+            };
+
+            recorder.onstop = () => {
+                // Create blob and download with correct extension
+                const extension = isWebM ? 'webm' : 'mp4';
+                const blob = new Blob(chunks, { type: supportedMimeType });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `trail-replay-${Date.now()}.${extension}`;
+                a.click();
+
+                URL.revokeObjectURL(url);
+
+                // Show message if WebM was used
+                if (isWebM) {
+                    this.app.showMessage('Note: Video exported as WebM format (MP4 not supported in this browser)', 'info');
+                }
+
+                this.cleanup();
+            };
+
+            recorder.start();
+            this.updateProgress(15, 'Starting capture...');
+            this.updateExportButton('15% - Starting capture...');
+
+            // Hide ALL UI elements and modals
+            const elementsToHide = [
+                '.controls-panel',
+                '.upload-section',
+                '.export-section',
+                '#exportVideoBtn',
+                '.modal',
+                '.export-confirmation-modal',
+                '.enhanced-progress-modal',
+                '.simple-export-overlay'
+            ];
+
+            const originalDisplays = new Map();
+            elementsToHide.forEach(selector => {
+                const els = document.querySelectorAll(selector);
+                els.forEach(el => {
+                    originalDisplays.set(el, el.style.display);
+                    el.style.display = 'none';
+                });
+            });
+
+            // Get the renderer directly (AnimationController just wraps the renderer)
+            const renderer = this.app.mapRenderer;
+            const totalDuration = renderer.segmentTimings.totalDuration || 10;
+
+            // Get the video capture container
+            const videoContainer = document.getElementById('videoCaptureContainer');
+            if (!videoContainer) {
+                throw new Error('Video capture container not found');
+            }
+
+            // Start animation for proper updates
+            renderer.isAnimating = true;
+            renderer.lastAnimationTime = 0;
+
+            // Capture frames
+            for (let i = 0; i < totalFrames; i++) {
+                const progress = i / totalFrames;
+                const percent = 15 + (progress * 75);
+
+                this.updateProgress(percent, `Capturing frame ${i + 1}/${totalFrames}`);
+                this.updateExportButton(`${Math.round(percent)}% - Capturing...`);
+
+                // Set animation position directly
+                renderer.journeyElapsedTime = progress * totalDuration;
+                renderer.animationProgress = progress;
+
+                // Update position
+                renderer.updateCurrentPosition();
+
+                // Trigger map updates
+                if (renderer.cameraMode === 'followBehind' && renderer.map && renderer.gpxParser) {
+                    const currentPoint = renderer.gpxParser.getInterpolatedPoint(renderer.animationProgress);
+                    if (currentPoint) {
+                        renderer.map.jumpTo({
+                            center: [currentPoint.lon, currentPoint.lat],
+                            zoom: renderer.map.getZoom(),
+                            pitch: renderer.map.getPitch(),
+                            bearing: renderer.map.getBearing(),
+                            duration: 0
+                        });
+                    }
+                }
+
+                // Wait for render
+                await new Promise(resolve => setTimeout(resolve, 100));
+
+                // Capture ONLY the video container (not the whole screen)
+                const captureCanvas = await html2canvas(videoContainer, {
+                    backgroundColor: null,
+                    scale: 1,
+                    logging: false,
+                    useCORS: true,
+                    allowTaint: true,
+                    width: width,
+                    height: height,
+                    onclone: (clonedDoc) => {
+                        // Ensure all overlays are visible in the clone
+                        const clonedVideoContainer = clonedDoc.getElementById('videoCaptureContainer');
+                        if (clonedVideoContainer) {
+                            const elements = clonedVideoContainer.querySelectorAll('*');
+                            elements.forEach(el => {
+                                const style = window.getComputedStyle(el);
+                                if (style.visibility === 'hidden') {
+                                    el.style.visibility = 'visible';
+                                }
+                                if (style.display === 'none' && el.style.display !== '') {
+                                    el.style.display = 'block';
+                                }
+                            });
+                        }
+                    }
+                });
+
+                // Draw to video canvas
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(captureCanvas, 0, 0, width, height);
+
+                // Wait for next frame
+                await new Promise(resolve => setTimeout(resolve, 1000 / fps));
+            }
+
+            // Restore hidden elements
+            originalDisplays.forEach((display, el) => {
+                el.style.display = display;
+            });
+
+            // Stop recording
+            recorder.stop();
+            console.log('✅ Export complete!');
+
+        } catch (error) {
+            console.error('Export failed:', error);
+            this.app.showMessage('Export failed: ' + error.message, 'error');
+            this.cleanup();
+        }
+    }
+
+    /**
+     * Get export dimensions
+     */
+    getExportDimensions() {
+        // Get the video capture container
+        const videoContainer = document.getElementById('videoCaptureContainer');
+        if (videoContainer) {
+            const rect = videoContainer.getBoundingClientRect();
+            return {
+                width: rect.width,
+                height: rect.height
+            };
+        }
+
+        // Fallback
+        return {
+            width: 1920,
+            height: 1080
+        };
     }
 } 

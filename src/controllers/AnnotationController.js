@@ -5,6 +5,7 @@ export class AnnotationController {
     constructor(app) {
         this.app = app;
         this.selectedImageForAnnotation = null;
+        this.selectedVideoForAnnotation = null;
     }
 
     toggleAnnotationMode() {
@@ -96,6 +97,28 @@ export class AnnotationController {
                 });
 
                 this.app.showMessage(t('messages.pictureAnnotationAdded') || 'Picture annotation added!', 'success');
+            } else if (this.selectedVideoForAnnotation) {
+                // Create video annotation
+                const videoAnnotation = mapRenderer.addVideoAnnotation(
+                    this.app.currentAnnotation.progress,
+                    title,
+                    description,
+                    this.selectedVideoForAnnotation,
+                    this.getVideoDisplayDuration()
+                );
+
+                // Add to unified timeline
+                this.app.timeline.addTimelineEvent({
+                    id: videoAnnotation.id,
+                    type: 'videoAnnotation',
+                    progress: videoAnnotation.progress,
+                    timestamp: videoAnnotation.timestamp,
+                    icon: '🎥',
+                    title: videoAnnotation.title,
+                    description: videoAnnotation.description
+                });
+
+                this.app.showMessage(t('messages.videoAnnotationAdded') || 'Video annotation added!', 'success');
             } else {
                 // Create regular annotation
                 const annotation = mapRenderer.addAnnotation(
@@ -207,6 +230,93 @@ export class AnnotationController {
         }
     }
 
+    // Video annotation methods
+    updateVideoLibrary(uploadedVideos) {
+        console.log('Updating video library with', uploadedVideos.length, 'videos');
+
+        // Store reference to uploaded videos
+        this.app.uploadedVideos = uploadedVideos;
+
+        // Update annotation modal if it exists
+        const modal = document.getElementById('annotationModal');
+        if (!modal) return;
+
+        // Find or create video selection section
+        let videoSection = modal.querySelector('.annotation-video-library');
+        if (!videoSection) {
+            // Create video library section
+            const modalBody = modal.querySelector('.modal-body');
+            if (modalBody) {
+                // Add video library after image library or after existing content
+                const imageSection = modal.querySelector('.annotation-image-library');
+                const insertBefore = imageSection ? imageSection.nextSibling : modalBody.firstChild;
+
+                videoSection = document.createElement('div');
+                videoSection.className = 'annotation-video-library';
+                videoSection.innerHTML = `
+                    <h4>Select Video for Annotation:</h4>
+                    <div class="annotation-video-grid" id="annotationVideoGrid">
+                        <!-- Videos will be populated here -->
+                    </div>
+                    <div class="video-settings">
+                        <label for="videoDisplayDuration">Display Duration (seconds, max 15):</label>
+                        <input type="number" id="videoDisplayDuration" value="5" min="1" max="15" step="1">
+                    </div>
+                `;
+                modalBody.insertBefore(videoSection, insertBefore);
+            }
+        }
+
+        // Populate video grid
+        const videoGrid = videoSection.querySelector('#annotationVideoGrid');
+        if (videoGrid && uploadedVideos.length > 0) {
+            videoGrid.innerHTML = uploadedVideos.map(video => `
+                <div class="annotation-video-item" data-video-id="${video.id}">
+                    <video src="${video.url}" class="annotation-video-thumbnail" muted></video>
+                    <span class="annotation-video-name">${video.name}</span>
+                    <span class="annotation-video-duration">${Math.round(video.duration)}s</span>
+                </div>
+            `).join('');
+
+            // Add click handlers to video items
+            videoGrid.querySelectorAll('.annotation-video-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    this.selectVideoForAnnotation(item.dataset.videoId);
+                });
+            });
+        } else if (videoGrid) {
+            videoGrid.innerHTML = '<p class="no-videos-message">No videos uploaded. Drag and drop video files to add them.</p>';
+        }
+    }
+
+    selectVideoForAnnotation(videoId) {
+        // Find the selected video
+        const selectedVideo = this.app.uploadedVideos?.find(video => video.id == videoId);
+        if (!selectedVideo) return;
+
+        this.selectedVideoForAnnotation = selectedVideo;
+
+        // Update visual selection in the UI
+        document.querySelectorAll('.annotation-video-item').forEach(item => {
+            item.classList.remove('selected');
+        });
+
+        const selectedItem = document.querySelector(`[data-video-id="${videoId}"]`);
+        if (selectedItem) {
+            selectedItem.classList.add('selected');
+        }
+
+        console.log('Selected video for annotation:', selectedVideo.name);
+    }
+
+    getVideoDisplayDuration() {
+        const durationInput = document.getElementById('videoDisplayDuration');
+        if (durationInput) {
+            return Math.max(1, Math.min(15, parseInt(durationInput.value))) * 1000; // Convert to milliseconds
+        }
+        return 5000; // Default 5 seconds
+    }
+
     // Picture annotation methods
     updateImageLibrary(uploadedImages) {
         console.log('Updating image library with', uploadedImages.length, 'images');
@@ -298,6 +408,7 @@ export class AnnotationController {
         
         // Reset selection
         this.selectedImageForAnnotation = null;
+        this.selectedVideoForAnnotation = null;
         
         // Clear form
         const titleInput = document.getElementById('annotationTitle');

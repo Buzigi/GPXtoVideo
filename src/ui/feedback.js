@@ -108,7 +108,7 @@ export function setupFeedbackForm() {
     try { updatePageTranslations(); } catch (e) {}
 
     // Initialize feedback solicitation system
-    FeedbackSolicitation.init();
+    // FeedbackSolicitation.init(); // Disabled - no more feedback popup
 
     // Observe footer injection if link not yet present
     if (!getEl('feedbackLink')) {

@@ -34,8 +34,11 @@ export class MapRenderer {
         this.isAnimating = false;
         this.animationProgress = 0;
         this.animationSpeed = 1;
+        this.baseAnimationSpeed = 1; // Base speed set by user
+        this.mediaSlowdownFactor = 0.1; // Speed during media playback (10% of normal)
+        this.isMediaPlaying = false; // Track if media is currently being displayed
         this.currentActivityType = 'running';
-        this.pathColor = '#C1652F';
+        this.pathColor = '#22C55E'; // Green trail color
         this.markerSize = DEFAULT_SETTINGS.DEFAULT_MARKER_SIZE;
         
         // Heart rate color mode properties
@@ -328,11 +331,29 @@ export class MapRenderer {
         }
     }
 
+    addVideoAnnotation(progress, title, description, videoData, displayDuration = 5000) {
+        if (this.pictureAnnotations && typeof this.pictureAnnotations.addVideoAnnotation === 'function') {
+            return this.pictureAnnotations.addVideoAnnotation(progress, title, description, videoData, displayDuration);
+        } else {
+            console.error('pictureAnnotations.addVideoAnnotation not available');
+            return null;
+        }
+    }
+
     getPictureAnnotations() {
         if (this.pictureAnnotations && typeof this.pictureAnnotations.getPictureAnnotations === 'function') {
             return this.pictureAnnotations.getPictureAnnotations();
         } else {
             console.error('pictureAnnotations.getPictureAnnotations not available');
+            return [];
+        }
+    }
+
+    getVideoAnnotations() {
+        if (this.pictureAnnotations && typeof this.pictureAnnotations.getVideoAnnotations === 'function') {
+            return this.pictureAnnotations.getVideoAnnotations();
+        } else {
+            console.error('pictureAnnotations.getVideoAnnotations not available');
             return [];
         }
     }
@@ -2845,7 +2866,7 @@ export class MapRenderer {
         }
         
         if (this.map && this.map.loaded()) {
-            const color = this.pathColor || '#C1652F';
+            const color = this.pathColor || '#22C55E';
             
             if (this.map.getLayer('trail-line')) {
                 this.map.setPaintProperty('trail-line', 'line-color', color);
@@ -2895,7 +2916,39 @@ export class MapRenderer {
     }
 
     setAnimationSpeed(speed) {
-        this.uiMapController.setAnimationSpeed(speed);
+        this.baseAnimationSpeed = speed;
+        this.updateAnimationSpeed();
+    }
+
+    /**
+     * Update animation speed based on media playback state
+     */
+    updateAnimationSpeed() {
+        if (this.isMediaPlaying) {
+            // Slow down significantly during media playback
+            this.animationSpeed = this.baseAnimationSpeed * this.mediaSlowdownFactor;
+        } else {
+            // Normal speed
+            this.animationSpeed = this.baseAnimationSpeed;
+        }
+    }
+
+    /**
+     * Called when media starts playing - slows down animation
+     */
+    onMediaStartPlaying() {
+        this.isMediaPlaying = true;
+        this.updateAnimationSpeed();
+        console.log('Media started - animation slowed to', this.animationSpeed);
+    }
+
+    /**
+     * Called when media stops playing - restores normal speed
+     */
+    onMediaStopPlaying() {
+        this.isMediaPlaying = false;
+        this.updateAnimationSpeed();
+        console.log('Media stopped - animation restored to', this.animationSpeed);
     }
 
     setActivityType(activityType) {
@@ -2928,6 +2981,103 @@ export class MapRenderer {
 
     resetAnimation() {
         this.animationController.resetAnimation();
+    }
+
+    /**
+     * Handle media display at the end of playback
+     * Shows any remaining media items and displays final stats for 5 seconds
+     */
+    async handleEndOfPlaybackMedia() {
+        console.log('Handling end-of-playback media display');
+
+        // Check if there are any media items that haven't been shown yet
+        if (this.pictureAnnotations) {
+            const allAnnotations = this.pictureAnnotations.getAllAnnotations();
+            const unshownMedia = allAnnotations.filter(annotation =>
+                !annotation.triggered && !annotation.lastShown
+            );
+
+            if (unshownMedia.length > 0) {
+                console.log(`Found ${unshownMedia.length} unshown media items at end of playback`);
+
+                // Add all unshown media to the queue for sequential display
+                unshownMedia.forEach(annotation => {
+                    this.pictureAnnotations.addToMediaQueue(annotation);
+                });
+
+                // Process the media queue
+                await this.pictureAnnotations.processMediaQueue();
+            }
+        }
+
+        // Display final stats for 5 seconds if media was shown or if there are any annotations
+        const totalMedia = this.pictureAnnotations?.getAllAnnotations()?.length || 0;
+        if (totalMedia > 0) {
+            console.log('Showing final stats for 5 seconds after media playback');
+
+            // Show final stats overlay
+            this.showFinalStatsOverlay();
+
+            // Hide final stats after 5 seconds
+            setTimeout(() => {
+                this.hideFinalStatsOverlay();
+            }, 5000);
+        }
+    }
+
+    /**
+     * Show final stats overlay
+     */
+    showFinalStatsOverlay() {
+        // Get or create final stats overlay container
+        let statsOverlay = document.querySelector('.final-stats-overlay');
+        if (!statsOverlay) {
+            statsOverlay = document.createElement('div');
+            statsOverlay.className = 'final-stats-overlay map-overlay';
+
+            const mapContainer = this.map.getContainer();
+            if (mapContainer) {
+                mapContainer.appendChild(statsOverlay);
+            }
+        }
+
+        // Get the current stats from the app
+        const endStats = this.app?.stats?.container?.querySelector('.stats-end');
+        if (endStats) {
+            // Clone the end stats content
+            const statsContent = endStats.cloneNode(true);
+            statsOverlay.innerHTML = `
+                <div class="final-stats-content">
+                    <div class="final-stats-title">Final Statistics</div>
+                    ${statsContent.innerHTML}
+                </div>
+            `;
+        } else {
+            statsOverlay.innerHTML = `
+                <div class="final-stats-content">
+                    <div class="final-stats-title">Playback Complete</div>
+                    <div class="final-stats-message">Great job!</div>
+                </div>
+            `;
+        }
+
+        // Add fade-in effect
+        setTimeout(() => {
+            statsOverlay.classList.add('show');
+        }, 10);
+    }
+
+    /**
+     * Hide final stats overlay
+     */
+    hideFinalStatsOverlay() {
+        const statsOverlay = document.querySelector('.final-stats-overlay');
+        if (statsOverlay) {
+            statsOverlay.classList.add('hiding');
+            setTimeout(() => {
+                statsOverlay.remove();
+            }, 300);
+        }
     }
 
     loadTrack(trackData) {

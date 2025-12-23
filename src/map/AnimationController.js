@@ -102,7 +102,7 @@ export class AnimationController {
             this.renderer.animationProgress = 1;
             this.renderer.journeyElapsedTime = this.renderer.segmentTimings.totalDuration;
             this.renderer.isAnimating = false;
-            
+
             if (this.renderer.map.getLayer('trail-line')) {
                 // Restore trail-line opacity based on color mode
                 if (this.renderer.colorMode === 'heartRate') {
@@ -121,9 +121,12 @@ export class AnimationController {
                 this.renderer.map.setPaintProperty('comparison-trail-line', 'line-opacity', 0.8);
             }
             this.renderer.applyOverlapLineVisibilityDuringAnimation(false);
-            
+
+            // Handle end-of-playback media display
+            this.renderer.handleEndOfPlaybackMedia();
+
             this.renderer.triggerStatsEndAnimation();
-            
+
             if (this.renderer.cameraMode === 'followBehind') {
                 setTimeout(() => {
                     this.renderer.followBehindCamera.zoomOutToWholeTrack();
@@ -264,7 +267,6 @@ export class AnimationController {
             });
         }
 
-        console.log('AnimationController gpxParser:', this.renderer.gpxParser);
         const completedCoordinates = this.renderer.gpxParser.getTrackPointsToProgress(this.renderer.animationProgress);
         if (this.renderer.map.getSource('trail-completed')) {
             this.renderer.map.getSource('trail-completed').setData({

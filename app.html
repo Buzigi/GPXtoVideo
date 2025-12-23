@@ -69,6 +69,15 @@
                 max-width: 280px;
             }
         }
+
+        /* Minimal UI - Hide extra controls and sections */
+        .controls-panel,
+        #journeyPlanningSection,
+        #statsSection,
+        #showExternalImportBtn,
+        #externalImportSection {
+            display: none !important;
+        }
     </style>
     
     <!-- JSON-LD Structured Data -->
@@ -156,7 +165,7 @@
                         <h2 data-i18n="upload.title">Upload GPX Files & Pictures</h2>
                         <p data-i18n="upload.description">Add multiple GPX tracks and images to create your journey</p>
                         <p class="upload-formats-info">
-                            <small>Supported formats: <strong>GPX files</strong> (.gpx) and <strong>Images</strong> (.jpg, .jpeg, .png, .gif, .webp)</small>
+                            <small>Supported formats: <strong>GPX files</strong> (.gpx) and <strong>Images</strong> (.jpg, .jpeg, .png, .gif, .webp, .heic)</small>
                         </p>
 
                         <!-- URL Input Section -->
@@ -313,7 +322,7 @@
                         }
                         </script>
 
-                        <input type="file" id="gpxFileInput" accept=".gpx,image/*,.heic" class="file-input" multiple>
+                        <input type="file" id="gpxFileInput" accept=".gpx,image/*,.heic,.mp4,.mov,.avi,.mkv,video/*" class="file-input" multiple>
                         <button class="upload-btn" onclick="console.log('Upload button clicked!'); document.getElementById('gpxFileInput').click()">
                             <span data-i18n="upload.button">Choose Files</span>
                         </button>
@@ -579,6 +588,13 @@
                             </select>
                         </div>
 
+                        <!-- Playback Speed Control -->
+                        <div class="control-group">
+                            <label data-i18n="controls.playbackSpeed">⏩ Playback Speed:</label>
+                            <input type="range" id="playbackSpeed" min="0.25" max="4" step="0.25" value="1">
+                            <span id="playbackSpeedValue">1.0x</span>
+                        </div>
+
                         </div>
 
                         <!-- Terrain Controls Section -->
@@ -718,6 +734,9 @@
                             </button>
                             <button id="autoPlacePhotosBtn" class="control-btn" title="Automatically place photos based on GPS location">
                                 <span>📸 Auto Place Photos</span>
+                            </button>
+                            <button id="exportVideoBtn" class="control-btn btn-primary" title="Export video">
+                                <span>📹 Export Video</span>
                             </button>
                         </div>
 

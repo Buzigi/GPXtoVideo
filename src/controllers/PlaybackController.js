@@ -33,8 +33,8 @@ export class PlaybackController {
         const duration = this.getTrackDuration();
         AnalyticsTracker.trackPlayback('play', duration);
 
-        // Track activity for feedback solicitation
-        FeedbackSolicitation.trackActivity('play');
+        // Feedback solicitation disabled
+        // FeedbackSolicitation.trackActivity('play');
 
         // Immediately mark as playing and update UI (no tile loading wait)
         this.app.state.isPlaying = true;
@@ -58,8 +58,8 @@ export class PlaybackController {
         // Track playback action
         AnalyticsTracker.trackPlayback('pause');
 
-        // Track activity for feedback solicitation
-        FeedbackSolicitation.trackActivity('pause');
+        // Feedback solicitation disabled
+        // FeedbackSolicitation.trackActivity('pause');
 
         this.app.state.isPlaying = false;
         this.app.isPlaying = false; // Legacy compatibility
@@ -80,8 +80,8 @@ export class PlaybackController {
         // Track playback action
         AnalyticsTracker.trackPlayback('reset');
 
-        // Track activity for feedback solicitation
-        FeedbackSolicitation.trackActivity('reset');
+        // Feedback solicitation disabled
+        // FeedbackSolicitation.trackActivity('reset');
 
         this.pause();
         
